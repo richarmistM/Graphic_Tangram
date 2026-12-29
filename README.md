@@ -5,7 +5,7 @@
 
 ## 本地构建与测试
 
-使用 Qt 6（Widgets 和 LinguistTools）、C++17 编译器及 CMake。将 Qt 安装目录加入 CMAKE_PREFIX_PATH。测试需要 Qt Test。
+使用 Qt 6（Widgets）、C++17 编译器及 CMake。将 Qt 安装目录加入 CMAKE_PREFIX_PATH。测试需要 Qt Test。
 
 ```sh
 cmake -S . -B build -DCMAKE_BUILD_TYPE=Release -DBUILD_TESTING=ON
@@ -54,7 +54,7 @@ ctest --test-dir build -C Release --output-on-failure
 
 **基础绘图模块**
 
-- **基本图元：直线、圆弧、多边形、贝塞尔曲线。**
+- **基本图元：直线、圆弧、多边形。**
 - **图形编辑：线宽调节、线型选择（实线/虚线）、线帽样式调整。**
 - **高级操作：多边形扫描线填充、光栅填充、窗口裁剪。**
 
@@ -68,41 +68,22 @@ ctest --test-dir build -C Release --output-on-failure
 **💻 开发环境与构建**
 
 - **编程语言：C++ (Standard: C++17)**
-- **GUI 框架：Qt 6.x (兼容 Qt 5.15+)**
+- **GUI 框架：Qt 6.x（已用 Qt 6.8.0 验证）**
 - **构建工具：CMake 3.16+**
 - **编译器：MSVC / MinGW / GCC / Clang**
 
-  **📂 项目结构概览**
+## 项目结构
 
+源码位于仓库根目录，按文件名区分各模块。
 
-```text
-Graphic_Tangram/
-├── CMakeLists.txt              # CMake 构建配置文件
-├── GraphicEngine_zh_CN.ts      # 国际化翻译文件
-├── main.cpp                    # 应用程序入口
-├── Core/                       # [核心架构层]
-│   ├── basetool.h              # 工具抽象基类 (定义鼠标事件接口)
-│   ├── canvaswidget.* # 画布组件 (负责 QImage 显示与重绘定时器)
-│   ├── drawengine.* # 绘图引擎 (底层像素级算法库：画线、填充、裁剪)
-│   └── mainwindow.* # 主窗口 (UI 布局、工具栏信号槽连接)
-├── Shapes/                     # [图元数据层]
-│   ├── shape.h                 # 图元基类 (定义绘制接口、颜色、线宽)
-│   ├── arcshape.* # 圆弧/圆图元 (中点圆算法数据)
-│   ├── lineshape.* # 直线图元 (两点数据)
-│   ├── polygonshape.* # 多边形图元 (顶点集合数据)
-│   └── rasterfillshape.* # 光栅填充图元 (扫描线种子填充数据)
-├── Tools/                      # [交互控制层]
-│   ├── arctool.* # 圆弧绘制工具 (鼠标拖拽生成圆弧)
-│   ├── cliptool.* # 裁剪工具 (Cohen-Sutherland/多边形裁剪交互)
-│   ├── filltool.* # 填充工具 (油漆桶交互逻辑)
-│   ├── linetool.* # 直线绘制工具
-│   ├── polygontool.* # 多边形绘制工具
-│   └── selecttool.* # 选择/移动/编辑工具
-└── Tangram/                    # [七巧板游戏模块]
-    ├── tangramgame.* # 游戏逻辑控制器 (关卡管理、胜利判定)
-    ├── tangrampiece.* # 七巧板拼板图元 (继承自 Shape)
-    └── tangramtool.* # 七巧板操作工具 (旋转、吸附逻辑)
-```
+| 文件 | 用途 |
+| --- | --- |
+| `CMakeLists.txt` | 应用与测试的构建配置 |
+| `main.cpp`、`mainwindow.*` | 程序入口和界面 |
+| `canvaswidget.*`、`drawengine.*` | 画布事件、按需重绘与像素绘制 |
+| `*shape.*`、`*tool.*` | 图元和交互工具 |
+| `tangramgame.*`、`tangrampiece.*`、`tangramtool.*` | 拼块、吸附与演示动画 |
+| `tests/tangram_tests.cpp` | Qt 离屏回归测试 |
 
 **🖥️ 核心算法实现原理**
 
