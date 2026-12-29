@@ -41,7 +41,7 @@ MainWindow::MainWindow(QWidget *parent)
 
 MainWindow::~MainWindow()
 {
-    // canvas 不会在 Qt 的容器中自动释放
+    delete fillTool;
     delete lineTool;
     delete arcTool;
     delete polygonTool;
@@ -193,12 +193,17 @@ void MainWindow::initUI()
     toolbar->addWidget(tangramFigureCombo);
     connect(tangramFigureCombo, &QComboBox::currentIndexChanged, this, [=](int index){
         if (!tangramGame) return;
+        if (tangramGame->isAnimating()) tangramGame->stopDemo();
         switch(index) {
         case 1: tangramGame->setInteractiveTarget(TangramFigure::Heart); break;
         case 2: tangramGame->setInteractiveTarget(TangramFigure::House); break;
         case 3: tangramGame->setInteractiveTarget(TangramFigure::Square); break;
         default: tangramGame->setInteractiveTarget(TangramFigure::Free); break;
         }
+    });
+
+    connect(tangramGame, &TangramGame::demoFinished, this, [this](TangramFigure figure) {
+        tangramFigureCombo->setCurrentIndex(static_cast<int>(figure));
     });
 
     // 默认设置为自由模式
@@ -227,6 +232,9 @@ void MainWindow::initUI()
     QAction* clearAction = toolbar->addAction("clear");
     connect(clearAction, &QAction::triggered, this, [=](){
         if (!drawEngine) return;
+        selectTool->clearSelection();
+        selectTool->cancelPickRefMode();
+        tangramTool->clearSelection();
         drawEngine->clearAllShapes();
         if (tangramGame) {
             for (const auto& piece : tangramGame->pieces())
@@ -325,6 +333,7 @@ void MainWindow::initUI()
             ref = QPointF(sum.x() / ss.size(), sum.y() / ss.size());
         }
         selectTool->applyTransformToSelection_params(tx, ty, sx, sy, angle, ref, drawEngine);
+        canvas->update();
     });
 }
 

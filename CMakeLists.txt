@@ -93,3 +93,15 @@ install(TARGETS GraphicEngine
 if(QT_VERSION_MAJOR EQUAL 6)
     qt_finalize_executable(GraphicEngine)
 endif()
+
+option(BUILD_TESTING "Build the Qt 6 regression tests" OFF)
+if(BUILD_TESTING)
+    enable_testing()
+    find_package(Qt6 REQUIRED COMPONENTS Test)
+    add_executable(tangram_tests tests/tangram_tests.cpp
+        canvaswidget.cpp drawengine.cpp lineshape.cpp arcshape.cpp
+        polygonshape.cpp rasterfillshape.cpp tangrampiece.cpp tangramgame.cpp)
+    target_include_directories(tangram_tests PRIVATE ${CMAKE_CURRENT_SOURCE_DIR})
+    target_link_libraries(tangram_tests PRIVATE Qt6::Widgets Qt6::Test)
+    add_test(NAME tangram COMMAND tangram_tests -platform offscreen)
+endif()

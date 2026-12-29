@@ -3,6 +3,18 @@
 
 ![项目截图](UI.png)
 
+## 本地构建与测试
+
+使用 Qt 6（Widgets 和 LinguistTools）、C++17 编译器及 CMake。将 Qt 安装目录加入 CMAKE_PREFIX_PATH。测试需要 Qt Test。
+
+```sh
+cmake -S . -B build -DCMAKE_BUILD_TYPE=Release -DBUILD_TESTING=ON
+cmake --build build --config Release
+ctest --test-dir build -C Release --output-on-failure
+```
+
+启动构建目录中的 GraphicEngine。左键拖动拼块，按住 Shift 拖动旋转，右键翻转平行四边形。演示过程中点击 Scatter 可立即打散。
+
 
 **📖 项目简介**
 
@@ -158,10 +170,4 @@ $$ R(\\theta) = \\begin{bmatrix} \\cos\\theta & -\\sin\\theta & 0 \\\\ \\sin\\th
 
 **代码位置:** tangramgame.cpp
 
-为了提升七巧板游戏的拼接体验，实现了基于**欧氏距离**的自动吸附算法。
-
-- **判定机制**：
-    1.  在 mouseReleaseEvent 中，遍历当前拼图的所有顶点 $V_{current}$ 与目标形状的所有顶点 $V_{target}$。
-    2.  计算欧氏距离 $D = ||V_{current} - V_{target}||$。
-    3.  **阈值判断**：若 $D < \\text{THRESHOLD}$ (如 15像素) 且旋转角度偏差 $|\\Delta \\theta| < 5^{\\circ}$。
-    4.  **强制归位**：系统自动构建平移和旋转矩阵，将拼图“吸附”到目标位置，消除微小误差。
+选择目标图案后，移动或旋转拼块并松开左键。程序按拼块编号匹配目标姿态。质心距离不超过 28 像素、最小角度差不超过 12° 且翻转状态一致时，拼块会吸附到目标位置。自由模式下不吸附。

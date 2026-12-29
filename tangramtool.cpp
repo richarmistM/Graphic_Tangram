@@ -217,11 +217,13 @@ bool TangramTool::hasOverlapWithOthers(const std::shared_ptr<TangramPiece>& piec
         return poly;
     };
 
-    QPolygonF subject = buildPoly(*piece);
+    const QPolygonF subject = buildPoly(*piece);
+    const QRectF bounds = subject.boundingRect();
     for (const auto& other : game->pieces())
     {
         if (!other || other == piece) continue;
         QPolygonF target = buildPoly(*other);
+        if (!bounds.intersects(target.boundingRect())) continue;
         QPolygonF inter = subject.intersected(target);
         if (inter.isEmpty())
             continue;
@@ -233,7 +235,7 @@ bool TangramTool::hasOverlapWithOthers(const std::shared_ptr<TangramPiece>& piec
 
 bool TangramTool::rotateSelectionBy(double angleDeg)
 {
-    if (!selectedPiece || std::abs(angleDeg) < 1e-6)
+    if (!game || game->isAnimating() || !selectedPiece || std::abs(angleDeg) < 1e-6)
         return false;
 
     double previousAngle = selectedPiece->pose().rotationDeg;

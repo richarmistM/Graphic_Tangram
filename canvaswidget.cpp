@@ -5,11 +5,9 @@
 
 #include <QPainter>
 #include <QMouseEvent>
-#include <QDebug>
 
 CanvasWidget::CanvasWidget(DrawEngine* engine, QWidget* parent)
     : QWidget(parent),
-    frameTimer(new QTimer(this)),
     drawEngine(engine),
     currentTool(nullptr)
 {
@@ -18,20 +16,6 @@ CanvasWidget::CanvasWidget(DrawEngine* engine, QWidget* parent)
     // 初始大小与画布一致（最小尺寸）
     setMinimumSize(drawEngine->getCanvas().width(), drawEngine->getCanvas().height());
 
-    // 连接定时器信号槽：每隔 16ms 调用一次 onFrame（约 60 FPS）
-    connect(frameTimer, &QTimer::timeout, this, &CanvasWidget::onFrame);
-    frameTimer->start(16);
-
-    qDebug() << "CanvasWidget 初始化完成";
-}
-
-/**
- * @brief 析构函数
- * 负责停止定时器
- */
-CanvasWidget::~CanvasWidget()
-{
-    frameTimer->stop();
 }
 
 /**
@@ -45,6 +29,7 @@ CanvasWidget::~CanvasWidget()
 void CanvasWidget::setTool(BaseTool* tool)
 {
     currentTool = tool;
+    update();
 }
 
 /**
@@ -107,6 +92,7 @@ void CanvasWidget::mousePressEvent(QMouseEvent* e)
 {
     if (currentTool)
         currentTool->onMousePress(e, drawEngine);
+    update();
 }
 
 /**
@@ -119,6 +105,7 @@ void CanvasWidget::mouseMoveEvent(QMouseEvent* e)
 {
     if (currentTool)
         currentTool->onMouseMove(e, drawEngine);
+    update();
 }
 
 /**
@@ -131,40 +118,5 @@ void CanvasWidget::mouseReleaseEvent(QMouseEvent* e)
 {
     if (currentTool)
         currentTool->onMouseRelease(e, drawEngine);
+    update();
 }
-
-/**
- * @brief 每帧刷新逻辑（由 QTimer 调用）
- *
- * 该函数每 16ms 被调用一次
- * 用于更新动画逻辑或重绘画布
- * 当前版本仅调用 update()，让 Qt 触发 paintEvent()
- */
-void CanvasWidget::onFrame()
-{
-    // 后面可以在这里更新动画、物体移动等逻辑
-    update();                                                           // 通知 Qt 重新绘制（显示最新的像素缓冲）
-}
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-

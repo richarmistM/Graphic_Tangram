@@ -131,7 +131,6 @@ TangramGame::TangramGame(DrawEngine* engine, QObject* parent)
     phaseElapsed(0.0),
     phaseDuration(0.0)
 {
-    animationTimer.setInterval(16);
     connect(&animationTimer, &QTimer::timeout, this, &TangramGame::onAnimationTick);
 }
 
@@ -248,6 +247,7 @@ void TangramGame::ensurePiecesLoaded()
 void TangramGame::scatter()
 {
     ensurePiecesLoaded();
+    if (isAnimating()) stopDemo();
     setAllPiecesTo(scatterPoses);
     currentTarget = TangramFigure::Free;
     emit requestCanvasUpdate();
@@ -255,9 +255,12 @@ void TangramGame::scatter()
 
 std::shared_ptr<TangramPiece> TangramGame::pieceAt(const QPoint& canvasPos) const
 {
-    for (int i = static_cast<int>(piecesStorage.size()) - 1; i >= 0; --i)
+    if (!drawEngine) return nullptr;
+    // 按实际绘制顺序从上往下命中，保持拼块编号与目标姿态的映射不变。
+    const auto& shapes = drawEngine->getShapes();
+    for (auto it = shapes.rbegin(); it != shapes.rend(); ++it)
     {
-        const auto& piece = piecesStorage[static_cast<std::size_t>(i)];
+        auto piece = std::dynamic_pointer_cast<TangramPiece>(*it);
         if (piece && piece->contains(canvasPos))
             return piece;
     }
@@ -313,7 +316,7 @@ void TangramGame::startDemo(TangramFigure targetFig)
     phaseDuration = 2.5; // 动画时长2.5秒，与心形一致
     animationClock.start();
     lastFrameMs = animationClock.elapsed();
-    animationTimer.start();
+    animationTimer.start(16);
 }
 
 void TangramGame::stopDemo()
@@ -333,6 +336,14 @@ void TangramGame::onAnimationTick()
         return;
     }
 
+    if (demoPhase == DemoPhase::Hold)
+    {
+        stopDemo();
+        setInteractiveTarget(demoTargetFig);
+        emit demoFinished(demoTargetFig);
+        return;
+    }
+
     qint64 nowMs = animationClock.elapsed();
     double dt = (nowMs - lastFrameMs) / 1000.0;
     lastFrameMs = nowMs;
@@ -341,42 +352,26 @@ void TangramGame::onAnimationTick()
     phaseElapsed += dt;
     double t = clamp01(phaseElapsed / phaseDuration);
 
-    // 通用目标动画（适配心形、房子、正方形）
-    if (demoPhase == DemoPhase::ToTarget)
+    for (std::size_t i = 0; i < piecesStorage.size(); ++i)
     {
-        for (std::size_t i = 0; i < piecesStorage.size(); ++i)
-        {
-            auto& piece = piecesStorage[i];
-            const TangramPose& startPose = phaseStartPoses[i];
-            const TangramPose& targetPose = phaseTargetPoses[i];
-            QPointF pos = startPose.position + (targetPose.position - startPose.position) * t;
-            double angle = startPose.rotationDeg + shortestAngleDelta(startPose.rotationDeg, targetPose.rotationDeg) * t;
-            bool flip = startPose.flipped;
-            if (startPose.flipped != targetPose.flipped)
-                flip = (t >= 0.5) ? targetPose.flipped : startPose.flipped;
-            piece->setPose({pos, angle, flip});
-        }
+        auto& piece = piecesStorage[i];
+        const TangramPose& startPose = phaseStartPoses[i];
+        const TangramPose& targetPose = phaseTargetPoses[i];
+        QPointF pos = startPose.position + (targetPose.position - startPose.position) * t;
+        double angle = startPose.rotationDeg + shortestAngleDelta(startPose.rotationDeg, targetPose.rotationDeg) * t;
+        bool flip = startPose.flipped;
+        if (startPose.flipped != targetPose.flipped)
+            flip = (t >= 0.5) ? targetPose.flipped : startPose.flipped;
+        piece->setPose({pos, angle, flip});
     }
-
-    emit requestCanvasUpdate();
 
     if (t >= 0.999)
     {
         setAllPiecesTo(phaseTargetPoses);
-        if (demoPhase == DemoPhase::ToTarget)
-        {
-            demoPhase = DemoPhase::Hold;
-            phaseDuration = 0.5; // 停留0.5秒
-            phaseElapsed = 0.0;
-            phaseStartPoses = phaseTargetPoses;
-            phaseTargetPoses = phaseTargetPoses;
-        }
-        else if (demoPhase == DemoPhase::Hold)
-        {
-            stopDemo();
-            setInteractiveTarget(demoTargetFig); // 演示结束后切换到对应目标交互模式
-        }
+        demoPhase = DemoPhase::Hold;
+        animationTimer.setInterval(500);
     }
+    emit requestCanvasUpdate();
 }
 
 void TangramGame::setAllPiecesTo(const std::array<TangramPose, 7>& poses)

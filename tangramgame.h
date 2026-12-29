@@ -39,6 +39,7 @@ public:
 
 signals:
     void requestCanvasUpdate();
+    void demoFinished(TangramFigure figure);
 
 private slots:
     void onAnimationTick();
